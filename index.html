@@ -14,15 +14,25 @@
         <div class="panel">
             <h2>Create New Table</h2>
             <input type="text" id="newTableName" placeholder="Table Name">
+            <label style="display: block; margin-top: 10px; margin-bottom: 10px;">
+                <input type="checkbox" id="isAdvanced" onchange="toggleAdvancedInput()"> Advanced Table (CSV with ranges)
+            </label>
             <textarea id="newTableItems" placeholder="Items (comma-separated)" rows="4"></textarea>
             <button onclick="createTable()">Create Table</button>
         </div>
 
         <div class="panel">
             <h2>Your Tables</h2>
-            <select id="tableSelect">
+            <select id="tableSelect" onchange="handleTableSelection()">
                 <!-- Options populated by JS -->
             </select>
+            <div id="advancedOptions" style="display: none; margin-top: 10px;">
+                <label for="rollMode">Roll Mode:</label>
+                <select id="rollMode" style="width: 100%; margin-top: 5px; margin-bottom: 10px;">
+                    <option value="standard">Standard (Full Row)</option>
+                    <option value="mix">Mix & Match</option>
+                </select>
+            </div>
             <div class="button-group">
                 <button onclick="rollOnTable()" id="rollButton">Roll!</button>
                 <button onclick="deleteTable()" class="delete-btn">Delete Table</button>

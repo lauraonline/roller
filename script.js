@@ -25,6 +25,28 @@ function saveTables() {
     localStorage.setItem('rollerTables', JSON.stringify(tables));
 }
 
+function toggleAdvancedInput() {
+    const isAdv = document.getElementById("isAdvanced").checked;
+    const itemsInput = document.getElementById("newTableItems");
+    if (isAdv) {
+        itemsInput.placeholder = "Range,Header1,Header2\n1-5,Result1,Value1\n6-10,Result2,Value2";
+    } else {
+        itemsInput.placeholder = "Items (comma-separated)";
+    }
+}
+
+function handleTableSelection() {
+    const select = document.getElementById("tableSelect");
+    const tableName = select.value;
+    const advOpts = document.getElementById("advancedOptions");
+    
+    if (tableName && tables[tableName] && tables[tableName].isAdvanced) {
+        advOpts.style.display = "block";
+    } else {
+        advOpts.style.display = "none";
+    }
+}
+
 function updateSelect() {
     const select = document.getElementById("tableSelect");
     select.innerHTML = ''; // Clear options
@@ -40,11 +62,14 @@ function updateSelect() {
     const disableButtons = Object.keys(tables).length === 0;
     document.getElementById("rollButton").disabled = disableButtons;
     document.querySelector(".delete-btn").disabled = disableButtons;
+    
+    handleTableSelection();
 }
 
 function createTable() {
     const nameInput = document.getElementById("newTableName");
     const itemsInput = document.getElementById("newTableItems");
+    const isAdv = document.getElementById("isAdvanced").checked;
     
     const name = nameInput.value.trim();
     const itemsText = itemsInput.value;
@@ -59,24 +84,64 @@ function createTable() {
         return;
     }
 
-    // Split by comma, trim whitespace, remove empty items
-    const items = itemsText.split(',').map(item => item.trim()).filter(item => item.length > 0);
-
-    if (items.length === 0) {
-        alert("Please provide valid items separated by commas.");
-        return;
+    if (isAdv) {
+        // Parse CSV-like structure
+        const lines = itemsText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (lines.length < 2) {
+            alert("Advanced tables need at least a header row and one data row.");
+            return;
+        }
+        
+        const headers = lines[0].split(',').map(h => h.trim()).slice(1);
+        const rows = [];
+        
+        for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map(c => c.trim());
+            const rangeStr = cols[0];
+            const values = cols.slice(1);
+            
+            let min, max;
+            if (rangeStr.includes('-')) {
+                const parts = rangeStr.split('-');
+                min = parseInt(parts[0], 10);
+                max = parseInt(parts[1], 10);
+            } else {
+                min = max = parseInt(rangeStr, 10);
+            }
+            
+            if (isNaN(min) || isNaN(max)) {
+                alert(`Invalid range on line ${i+1}: ${rangeStr}`);
+                return;
+            }
+            rows.push({ min, max, values });
+        }
+        
+        tables[name] = {
+            isAdvanced: true,
+            headers: headers,
+            rows: rows
+        };
+    } else {
+        const items = itemsText.split(',').map(item => item.trim()).filter(item => item.length > 0);
+        if (items.length === 0) {
+            alert("Please provide valid items separated by commas.");
+            return;
+        }
+        tables[name] = items;
     }
 
-    tables[name] = items;
     saveTables();
     updateSelect();
 
     // Clear inputs
     nameInput.value = '';
     itemsInput.value = '';
+    document.getElementById("isAdvanced").checked = false;
+    toggleAdvancedInput();
     
     // Select the newly created table
     document.getElementById("tableSelect").value = name;
+    handleTableSelection();
     document.getElementById("result").innerText = "Table created!";
 }
 
@@ -98,18 +163,59 @@ function rollOnTable() {
     const select = document.getElementById("tableSelect");
     const tableName = select.value;
     
-    if (!tableName || !tables[tableName] || tables[tableName].length === 0) {
-        document.getElementById("result").innerText = "No table selected or table is empty.";
+    if (!tableName || !tables[tableName]) {
+        document.getElementById("result").innerText = "No table selected.";
         return;
     }
 
     const currentTable = tables[tableName];
     
-    // Pick a random number between 0 and the total number of items in the list
-    const randomIndex = Math.floor(Math.random() * currentTable.length);
+    if (currentTable.isAdvanced) {
+        const mode = document.getElementById("rollMode").value;
+        const maxRoll = Math.max(...currentTable.rows.map(r => r.max));
+        
+        if (mode === "standard") {
+            const roll = Math.floor(Math.random() * maxRoll) + 1;
+            const row = currentTable.rows.find(r => roll >= r.min && roll <= r.max);
+            if (row) {
+                formatAdvancedOutput(currentTable.headers, row.values);
+            } else {
+                document.getElementById("result").innerText = "No matching row for roll " + roll;
+            }
+        } else {
+            // Mix & Match
+            const mixedValues = [];
+            for (let i = 0; i < currentTable.headers.length; i++) {
+                const roll = Math.floor(Math.random() * maxRoll) + 1;
+                const row = currentTable.rows.find(r => roll >= r.min && roll <= r.max);
+                mixedValues.push(row && row.values[i] ? row.values[i] : "Unknown");
+            }
+            formatAdvancedOutput(currentTable.headers, mixedValues);
+        }
+    } else {
+        if (currentTable.length === 0) return;
+        const randomIndex = Math.floor(Math.random() * currentTable.length);
+        document.getElementById("result").innerText = currentTable[randomIndex];
+    }
+}
 
-    // Display the result on the screen
-    document.getElementById("result").innerText = currentTable[randomIndex];
+function formatAdvancedOutput(headers, values) {
+    let html = "";
+    if (headers.length > 0 && values.length > 0) {
+        html += `<div><strong>Result:</strong> ${values[0]}</div>`;
+    }
+    
+    let subItems = [];
+    for (let i = 1; i < headers.length; i++) {
+        const header = headers[i] || `Column ${i+1}`;
+        const val = values[i] || "";
+        subItems.push(`<strong>${header}:</strong> ${val}`);
+    }
+    
+    if (subItems.length > 0) {
+        html += `<div style="margin-top: 10px;">${subItems.join(' | ')}</div>`;
+    }
+    document.getElementById("result").innerHTML = html;
 }
 
 // Initialize on page load
