@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Random Table Roller</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <h1>Table Roller</h1>
+
+    <div class="container">
+        <div class="panel">
+            <h2>Create New Table</h2>
+            <input type="text" id="newTableName" placeholder="Table Name">
+            <textarea id="newTableItems" placeholder="Items (comma-separated)" rows="4"></textarea>
+            <button onclick="createTable()">Create Table</button>
+        </div>
+
+        <div class="panel">
+            <h2>Your Tables</h2>
+            <select id="tableSelect">
+                <!-- Options populated by JS -->
+            </select>
+            <div class="button-group">
+                <button onclick="rollOnTable()" id="rollButton">Roll!</button>
+                <button onclick="deleteTable()" class="delete-btn">Delete Table</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="result">Waiting for roll...</div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
