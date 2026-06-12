@@ -55,6 +55,25 @@ function updateSelect() {
     document.querySelector(".delete-btn").disabled = disableButtons;
 }
 
+function parseCSVLine(str) {
+    let result = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let i = 0; i < str.length; i++) {
+        let char = str[i];
+        if (char === '"') {
+            inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+            result.push(cur.replace(/^"|"$/g, '').trim());
+            cur = '';
+        } else {
+            cur += char;
+        }
+    }
+    result.push(cur.replace(/^"|"$/g, '').trim());
+    return result;
+}
+
 function createTable() {
     const nameInput = document.getElementById("newTableName");
     const itemsInput = document.getElementById("newTableItems");
@@ -81,11 +100,11 @@ function createTable() {
             return;
         }
         
-        const headers = lines[0].split(',').map(h => h.trim()).slice(1);
+        const headers = parseCSVLine(lines[0]).slice(1);
         const rows = [];
         
         for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(',').map(c => c.trim());
+            const cols = parseCSVLine(lines[i]);
             const rangeStr = cols[0];
             const values = cols.slice(1);
             
