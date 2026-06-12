@@ -28,22 +28,13 @@ function saveTables() {
 function toggleAdvancedInput() {
     const isAdv = document.getElementById("isAdvanced").checked;
     const itemsInput = document.getElementById("newTableItems");
+    const createAdvOpts = document.getElementById("createAdvancedOptions");
     if (isAdv) {
         itemsInput.placeholder = "Range,Header1,Header2\n1-5,Result1,Value1\n6-10,Result2,Value2";
+        createAdvOpts.style.display = "block";
     } else {
         itemsInput.placeholder = "Items (comma-separated)";
-    }
-}
-
-function handleTableSelection() {
-    const select = document.getElementById("tableSelect");
-    const tableName = select.value;
-    const advOpts = document.getElementById("advancedOptions");
-    
-    if (tableName && tables[tableName] && tables[tableName].isAdvanced) {
-        advOpts.style.display = "block";
-    } else {
-        advOpts.style.display = "none";
+        createAdvOpts.style.display = "none";
     }
 }
 
@@ -62,8 +53,6 @@ function updateSelect() {
     const disableButtons = Object.keys(tables).length === 0;
     document.getElementById("rollButton").disabled = disableButtons;
     document.querySelector(".delete-btn").disabled = disableButtons;
-    
-    handleTableSelection();
 }
 
 function createTable() {
@@ -116,10 +105,13 @@ function createTable() {
             rows.push({ min, max, values });
         }
         
+        const rollMode = document.getElementById("createRollMode").value;
+        
         tables[name] = {
             isAdvanced: true,
             headers: headers,
-            rows: rows
+            rows: rows,
+            rollMode: rollMode
         };
     } else {
         const items = itemsText.split(',').map(item => item.trim()).filter(item => item.length > 0);
@@ -141,7 +133,6 @@ function createTable() {
     
     // Select the newly created table
     document.getElementById("tableSelect").value = name;
-    handleTableSelection();
     document.getElementById("result").innerText = "Table created!";
 }
 
@@ -171,7 +162,7 @@ function rollOnTable() {
     const currentTable = tables[tableName];
     
     if (currentTable.isAdvanced) {
-        const mode = document.getElementById("rollMode").value;
+        const mode = currentTable.rollMode || "standard";
         const maxRoll = Math.max(...currentTable.rows.map(r => r.max));
         
         if (mode === "standard") {
@@ -205,16 +196,12 @@ function formatAdvancedOutput(headers, values) {
         html += `<div><strong>Result:</strong> ${values[0]}</div>`;
     }
     
-    let subItems = [];
     for (let i = 1; i < headers.length; i++) {
         const header = headers[i] || `Column ${i+1}`;
         const val = values[i] || "";
-        subItems.push(`<strong>${header}:</strong> ${val}`);
+        html += `<div style="margin-top: 5px;"><strong>${header}:</strong> ${val}</div>`;
     }
     
-    if (subItems.length > 0) {
-        html += `<div style="margin-top: 10px;">${subItems.join(' | ')}</div>`;
-    }
     document.getElementById("result").innerHTML = html;
 }
 
